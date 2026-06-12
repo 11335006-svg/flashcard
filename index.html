@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard</title>
+    <link rel="stylesheet" href="card.css">
+</head>
+<body>
+    <h1>Flashcard</h1>
+    <input type="text" id="word" placeholder="輸入單字">
+    <input type="text" id="meaning" placeholder="輸入意思">
+    
+    <button id="addBtn">新增單字</button>
+    <br><br>
+    <div id="list"></div>  
+
+    
+<script type="module">
+
+  // 引入與初始化
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyABXlqjMX09J55v8GBYWKul_nxZtf9x7po",
+    authDomain: "studyapp-7b892.firebaseapp.com",
+    projectId: "studyapp-7b892",
+    storageBucket: "studyapp-7b892.firebasestorage.app",
+    messagingSenderId: "381266673627",
+    appId: "1:381266673627:web:c20b752665217faba471fe"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+
+    // 讀取
+    async function loadFlashcards() 
+    {
+      const querySnapshot = await getDocs(collection(db, "flashcards"));
+      const list = document.getElementById("list");
+      list.innerHTML = ""; // 清空畫面
+
+      querySnapshot.forEach((cardDoc) => {
+        const data = cardDoc.data();
+        const id=cardDoc.id;
+        const item = document.createElement("div");
+        item.className="word-card";
+        item.style.marginBottom = "10px";
+
+        // 英文節點
+        const wordSpan = document.createElement("span");
+        wordSpan.className = "word-english";
+        wordSpan.textContent = data.word;
+
+        // 中文節點
+        const meaningSpan = document.createElement("span"); 
+        meaningSpan.className = "word-meaning hidden";     
+        meaningSpan.textContent = data.meaning;
+
+
+        // 隱藏中文功能
+        item.onclick = (e) => { 
+          if (e.target.className === "del-btn") return;
+          meaningSpan.classList.toggle("hidden"); 
+        };
+        
+          // 刪除按鈕
+        const delBtn = document.createElement("button");
+        delBtn.className="del-btn"
+        delBtn.textContent = "刪除";
+
+        delBtn.onclick = async (e) => {
+          e.stopPropagation();
+          if (confirm("確定要刪除嗎？")) {
+            await deleteDoc(doc(db, "flashcards", id));
+            loadFlashcards();
+          }
+        };
+
+
+        item.appendChild(wordSpan);
+        item.appendChild(meaningSpan)
+        item.appendChild(delBtn)
+        list.appendChild(item);
+      });
+    }
+
+  // 一打開網頁就載入
+  loadFlashcards();
+
+  // 監聽
+  document.getElementById("addBtn").addEventListener("click", async () => 
+  {
+
+    const word = document.getElementById("word").value;
+    const meaning = document.getElementById("meaning").value;
+
+
+    await addDoc(collection(db, "flashcards"), {
+      word: word,
+      meaning: meaning
+    });
+    
+    // 清空輸入框
+    document.getElementById("word").value = "";
+    document.getElementById("meaning").value = "";
+    // 一打開網頁就載入
+    loadFlashcards();
+  });
+
+
+
+</script>
+
+</body>
+</html>
